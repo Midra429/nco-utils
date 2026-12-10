@@ -29,7 +29,7 @@
       "nursery": {
         "useTailwindSortedClasses": {
           "fix": "safe",
-          "level": "error"
+          "level": "on"
         }
       },
       "style": {
