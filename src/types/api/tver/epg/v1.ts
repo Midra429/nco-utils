@@ -1,23 +1,30 @@
 import type { TVerChannelId } from '@/types/api/constants'
 
-export interface EPGv2Response {
+export type Response = ResponseOk | ResponseError
+
+export interface ResponseOk {
+  epg: Epg
+}
+
+export interface ResponseError {
   api_version: string
   code: number
-  message: string
-  type: string
-  result: EPGv2Result
+  display_message?: string
+  request_id: string
 }
 
-export interface EPGv2Result {
+export interface Epg {
   date: string
+  type: Type
   area: string
-  type: 'ota' | 'bs'
-  contents: Content[]
-  genreColor: GenreColor[]
-  allowViewDate: string[]
+  broadcasters: BroadcasterElement[]
+  genre_colors: GenreColor[]
+  viewable_dates: string[]
 }
 
-export interface Content {
+export type Type = 'ota' | 'bs'
+
+export interface BroadcasterElement {
   broadcaster: Broadcaster
   programs: Program[]
 }
@@ -25,21 +32,19 @@ export interface Content {
 export interface Broadcaster {
   id: TVerChannelId
   name: string
-  label: string
+  short_name: string
 }
 
 export interface Program {
-  seriesTitle: string
+  series_title: string
   title: string
-  startAt: number
-  endAt: number
-  genre: Genre
-  icon: Icon
-  seriesID?: string
-  liveEpisodeID?: string
+  start_at: string
+  end_at: string
+  ipg_genre_id: GenreId
+  icons: Icon[]
 }
 
-export type Genre =
+export type GenreId =
   | ''
   | '0x0' // ニュース／報道
   | '0x1' // スポーツ
@@ -58,17 +63,10 @@ export type Genre =
   | '0xE' //
   | '0xF' // その他
 
-export interface Icon {
-  /** 新番組 */
-  new: boolean
-  /** 再放送 */
-  revival: boolean
-  /** 最終回 */
-  last: boolean
-}
+export type Icon = 'new' | 'revival' | 'last'
 
 export interface GenreColor {
-  genre: Genre
+  ipg_genre_id: GenreId
   name: string
   color: string
 }

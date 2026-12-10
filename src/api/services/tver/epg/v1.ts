@@ -1,8 +1,8 @@
-import type { EPGv2Response, EPGv2Result } from '@/types/api/tver/callEPGv2'
+import type * as EpgV1 from '@/types/api/tver/epg/v1'
 
 import { logger } from '@/common/logger'
 
-const API_BASE_URL = 'https://service-api.tver.jp/api/v1/callEPGv2'
+const API_BASE_URL = 'https://contents-api.tver.jp/contents/api/v1/epg'
 
 function getCurrentDate() {
   const date = new Date()
@@ -14,20 +14,22 @@ function getCurrentDate() {
   return `${year}/${month}/${day}`
 }
 
-export interface CallEPGv2Params {
-  date?: string
-  area?: string
-  type?: 'ota' | 'bs'
+function isResponseOk(json: EpgV1.Response): json is EpgV1.ResponseOk {
+  return 'epg' in json
 }
 
-export async function callEPGv2(
-  params: CallEPGv2Params
-): Promise<EPGv2Result | null> {
+export interface EPGV1Params {
+  date?: string
+  type?: 'ota' | 'bs'
+  area?: string
+}
+
+export async function epgV1(params: EPGV1Params): Promise<EpgV1.Epg | null> {
   const url = new URL(API_BASE_URL)
 
   url.searchParams.set('date', params.date ?? getCurrentDate())
-  url.searchParams.set('area', params.area ?? '23')
   url.searchParams.set('type', params.type ?? 'ota')
+  url.searchParams.set('area', params.area ?? '23')
 
   try {
     const res = await fetch(url, {
@@ -35,13 +37,15 @@ export async function callEPGv2(
         'x-tver-platform-type': 'web',
       },
     })
-    const json = (await res.json()) as EPGv2Response
+    const json = (await res.json()) as EpgV1.Response
 
-    if (json.result) {
-      return json.result
+    if (!isResponseOk(json)) {
+      throw new Error(`${json.code}: ${json.display_message}`)
     }
+
+    return json.epg
   } catch (err) {
-    logger.error('api/tver/callEPGv2', err)
+    logger.error('api/tver/epg/v1', err)
   }
 
   return null
